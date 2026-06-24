@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carlly Social Engine — Groq</title>
+<style>
+  :root{
+    --ink:#0a0e1a;--panel:#10162a;--panel-2:#161e38;--line:#243154;
+    --mut:#7d8aac;--txt:#e8edf9;--signal:#ff6a2b;--signal-soft:#ff8a52;
+    --good:#34d399;--warn:#fbbf24;--bad:#f87171;--accent:#4f8cff;--r:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI",Tahoma,system-ui,sans-serif;
+    background:radial-gradient(1200px 500px at 85% -10%,rgba(255,106,43,.10),transparent 60%),
+      radial-gradient(900px 500px at 0% 110%,rgba(79,140,255,.08),transparent 55%),var(--ink);
+    color:var(--txt);min-height:100vh;line-height:1.6;padding:0 0 60px}
+  .wrap{max-width:960px;margin:0 auto;padding:0 18px}
+  header{padding:34px 0 22px;border-bottom:1px solid var(--line);margin-bottom:22px}
+  .brand{display:flex;align-items:center;gap:13px;margin-bottom:10px}
+  .logo{width:44px;height:44px;border-radius:12px;flex:none;
+    background:linear-gradient(135deg,var(--signal),var(--signal-soft));
+    display:grid;place-items:center;font-size:24px;box-shadow:0 8px 24px rgba(255,106,43,.35)}
+  h1{font-size:25px;font-weight:800;letter-spacing:-.4px}
+  .sub{color:var(--mut);font-size:14.5px;max-width:640px}
+
+  .keybar{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .keybar label{font-size:12.5px;color:var(--mut);font-weight:600;white-space:nowrap}
+  .keybar input{flex:1;min-width:200px;background:var(--ink);border:1px solid var(--line);color:var(--txt);padding:9px 12px;border-radius:9px;font-size:13px}
+  .keystat{font-size:12px;padding:4px 9px;border-radius:7px;white-space:nowrap}
+  .keystat.no{background:rgba(248,113,113,.14);color:#fecaca}
+  .keystat.ok{background:rgba(52,211,153,.14);color:#a7f3d0}
+
+  .controls{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:22px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:620px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-size:12.5px;color:var(--mut);margin-bottom:6px;font-weight:600}
+  input,select{width:100%;background:var(--ink);border:1px solid var(--line);color:var(--txt);padding:11px 13px;border-radius:10px;font-size:15px;font-family:inherit}
+  input:focus,select:focus{outline:none;border-color:var(--signal)}
+  .run{margin-top:16px;width:100%;border:none;cursor:pointer;
+    background:linear-gradient(135deg,var(--signal),var(--signal-soft));
+    color:#1a0c03;font-weight:800;font-size:16px;padding:14px;border-radius:11px;transition:transform .12s,box-shadow .2s}
+  .run:hover{transform:translateY(-1px);box-shadow:0 10px 30px rgba(255,106,43,.35)}
+  .run:disabled{opacity:.55;cursor:default;transform:none;box-shadow:none}
+
+  .status{display:none;margin-bottom:20px}
+  .status.on{display:block}
+  .step{display:flex;align-items:center;gap:11px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;font-size:14px;color:var(--mut);transition:.2s}
+  .step .dot{width:9px;height:9px;border-radius:50%;background:var(--line);flex:none}
+  .step.active{color:var(--txt);border-color:var(--signal)}
+  .step.active .dot{background:var(--signal);box-shadow:0 0 0 4px rgba(255,106,43,.18)}
+  .step.done{color:var(--good)} .step.done .dot{background:var(--good)}
+
+  .sec{display:none;margin-bottom:26px}
+  .sec.on{display:block;animation:rise .4s ease}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .sec h2{font-size:13px;text-transform:uppercase;letter-spacing:1.5px;color:var(--signal);margin-bottom:14px;font-weight:800}
+
+  .acct{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px 17px;margin-bottom:10px;display:flex;align-items:center;gap:15px}
+  .acct .rank{font-size:22px;font-weight:800;color:var(--mut);width:30px;text-align:center;flex:none}
+  .acct.top .rank{color:var(--signal)}
+  .acct .body{flex:1;min-width:0}
+  .acct .handle{font-weight:700;font-size:15.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .conf{font-size:10px;padding:2px 7px;border-radius:6px;font-weight:700}
+  .conf.known{background:rgba(52,211,153,.16);color:#a7f3d0}
+  .conf.guess{background:rgba(251,191,36,.16);color:#fde68a}
+  .acct .meta{font-size:12.5px;color:var(--mut);margin-top:3px}
+  .acct .eng{text-align:left;flex:none}
+  .acct .eng .pct{font-size:19px;font-weight:800}
+  .acct .eng .lbl{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
+  .pct.hi{color:var(--good)} .pct.mid{color:var(--warn)} .pct.lo{color:var(--bad)}
+
+  .verify-note{font-size:12.5px;color:var(--mut);background:var(--panel);border:1px dashed var(--line);border-radius:9px;padding:11px 13px;margin-bottom:14px}
+  .verify-note b{color:var(--warn)}
+
+  .insight{background:linear-gradient(135deg,rgba(255,106,43,.10),rgba(79,140,255,.06));border:1px solid var(--signal);border-radius:12px;padding:18px}
+  .insight .tag{font-size:11px;color:var(--signal);font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+  .insight .big{font-size:18px;font-weight:700;margin:8px 0 6px}
+  .insight .why{font-size:13.5px;color:var(--mut)}
+
+  .post{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+  @media(max-width:620px){.post{grid-template-columns:1fr}}
+  .canvas-wrap{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+  canvas{width:100%;height:auto;border-radius:8px;display:block;background:#000}
+  .caption-box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .caption-box h3{font-size:13px;color:var(--mut);margin-bottom:9px;font-weight:700}
+  .caption{font-size:14px;white-space:pre-wrap;background:var(--ink);border:1px solid var(--line);border-radius:9px;padding:12px;max-height:240px;overflow:auto}
+  .tags{margin-top:10px;font-size:13px;color:var(--accent);word-break:break-word}
+  .actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:var(--panel-2);color:var(--txt);padding:11px 16px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--signal)}
+  .btn.primary{background:var(--good);color:#04210f;border-color:transparent}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .publish-note{margin-top:12px;font-size:12.5px;color:var(--mut);background:var(--panel);border:1px dashed var(--line);border-radius:9px;padding:11px 13px}
+  .publish-note b{color:var(--warn)}
+  .toggle{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--mut)}
+  .toggle input{width:auto}
+  .err{background:rgba(248,113,113,.12);border:1px solid var(--bad);color:#fecaca;padding:13px;border-radius:10px;font-size:14px;margin-bottom:16px;display:none}
+  .err.on{display:block}
+  .foot{text-align:center;color:var(--mut);font-size:12px;margin-top:30px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">🏁</div>
+      <div><h1>Carlly Social Engine</h1></div>
+    </div>
+    <p class="sub">يكتشف صفحات النيتش، يرتّبها حسب التفاعل، يستخرج الفكرة الأعلى، ويولّد منشور Carlly جاهز. يعمل بمحرك Groq على أي استضافة.</p>
+  </header>
+
+  <div class="keybar">
+    <label>مفتاح Groq</label>
+    <input id="apiKey" type="password" placeholder="gsk_..." oninput="checkKey()">
+    <span class="keystat no" id="keyStat">غير مُدخل</span>
+  </div>
+
+  <div class="controls">
+    <div class="grid">
+      <div><label>النيتش / المجال</label><input id="niche" value="قطع غيار السيارات" placeholder="مثال: سيارات فخمة، ورش"></div>
+      <div><label>الدولة المستهدفة</label><input id="country" value="الإمارات" placeholder="مثال: الإمارات"></div>
+    </div>
+    <div class="grid" style="margin-top:14px">
+      <div><label>المنصة</label><select id="platform"><option>Instagram</option><option>TikTok</option></select></div>
+      <div><label>عدد الصفحات</label><select id="count"><option value="10" selected>أقوى 10</option><option value="7">أقوى 7</option><option value="5">أقوى 5</option></select></div>
+    </div>
+    <button class="run" id="run" onclick="start()">🚀 شغّل المحرك</button>
+  </div>
+
+  <div class="err" id="err"></div>
+
+  <div class="status" id="status">
+    <div class="step" id="s1"><span class="dot"></span> اكتشاف صفحات النيتش…</div>
+    <div class="step" id="s2"><span class="dot"></span> تقدير التفاعل والترتيب…</div>
+    <div class="step" id="s3"><span class="dot"></span> استخراج الفكرة الأعلى تفاعلاً…</div>
+    <div class="step" id="s4"><span class="dot"></span> توليد المنشور والكابشن…</div>
+  </div>
+
+  <div class="sec" id="secAcct">
+    <h2>الصفحات حسب التفاعل</h2>
+    <div class="verify-note"><b>تنبيه:</b> هذه اقتراحات من معرفة النموذج بدون بحث ويب مباشر. الحسابات المعلّمة <span class="conf guess" style="display:inline">تقديري</span> تحقّق منها يدوياً قبل الاعتماد عليها. المعلّمة <span class="conf known" style="display:inline">معروف</span> أكثر ثقة.</div>
+    <div id="acctList"></div>
+  </div>
+
+  <div class="sec" id="secInsight">
+    <h2>الفكرة الأعلى تفاعلاً</h2>
+    <div class="insight">
+      <div class="tag" id="insTag">TOP ANGLE</div>
+      <div class="big" id="insBig"></div>
+      <div class="why" id="insWhy"></div>
+    </div>
+  </div>
+
+  <div class="sec" id="secPost">
+    <h2>منشور Carlly الجاهز</h2>
+    <div class="post">
+      <div class="canvas-wrap"><canvas id="cv" width="1080" height="1080"></canvas></div>
+      <div class="caption-box">
+        <h3>الكابشن</h3>
+        <div class="caption" id="capText"></div>
+        <div class="tags" id="capTags"></div>
+        <div class="actions">
+          <button class="btn primary" onclick="dl()">⬇️ تحميل الصورة</button>
+          <button class="btn" onclick="copyCap(event)">📋 نسخ الكابشن</button>
+        </div>
+        <div class="actions"><button class="btn" id="pubBtn" disabled>📤 نشر تلقائي على Carlly</button></div>
+        <div class="publish-note">
+          <b>النشر معطّل.</b> يحتاج توكن Instagram Graph API (حساب Business + صفحة فيسبوك) — يُربط لاحقاً عبر باك-إند.
+          <label class="toggle"><input type="checkbox" id="pubToggle" onchange="togglePub()"> جهّزت توكن Graph API</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">Carlly Motors · محرك المحتوى — يعمل بـ Groq · Llama 3.3 70B</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const MODEL="llama-3.3-70b-versatile";
+let postState={caption:"",tags:""};
+
+function checkKey(){
+  const k=$("apiKey").value.trim();
+  $("keyStat").className="keystat "+(k.startsWith("gsk_")?"ok":"no");
+  $("keyStat").textContent=k.startsWith("gsk_")?"جاهز":"غير مُدخل";
+}
+function setStep(id,s){$(id).className="step "+s}
+function showErr(m){$("err").textContent=m;$("err").classList.add("on")}
+function hideErr(){$("err").classList.remove("on")}
+
+async function groq(prompt){
+  const key=$("apiKey").value.trim();
+  const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+    body:JSON.stringify({
+      model:MODEL,temperature:0.7,
+      messages:[
+        {role:"system",content:"أنت محلل سوشال ميديا للسوق الخليجي. ترد JSON صالح فقط، بدون أي نص أو markdown أو شرح."},
+        {role:"user",content:prompt}
+      ]
+    })
+  });
+  if(!r.ok){const t=await r.text();throw new Error("Groq "+r.status+" — "+t.slice(0,120))}
+  const d=await r.json();
+  return d.choices[0].message.content;
+}
+function parseJSON(t){
+  let s=t.replace(/```json|```/g,"").trim();
+  const m=s.match(/\{[\s\S]*\}/);
+  return JSON.parse(m?m[0]:s);
+}
+
+async function start(){
+  hideErr();
+  if(!$("apiKey").value.trim().startsWith("gsk_")){showErr("أدخل مفتاح Groq أولاً (يبدأ بـ gsk_).");return}
+  const niche=$("niche").value.trim(),country=$("country").value.trim();
+  const platform=$("platform").value,count=+$("count").value;
+  if(!niche||!country){showErr("اكتب النيتش والدولة.");return}
+
+  $("run").disabled=true;$("status").classList.add("on");
+  ["secAcct","secInsight","secPost"].forEach(s=>$(s).classList.remove("on"));
+  ["s1","s2","s3","s4"].forEach(s=>setStep(s,""));
+
+  try{
+    setStep("s1","active");
+    const discRaw=await groq(
+`اقترح ${count} حسابات ${platform} في مجال "${niche}" في ${country}.
+لكل حساب: handle، عدد متابعين تقريبي، نسبة تفاعل تقديرية (%)، وصف قصير، ومستوى الثقة في وجود الحساب فعلاً ("known" إذا تعرفه بثقة، "guess" إذا تقدير).
+رتّبهم تنازلياً حسب نسبة التفاعل.
+JSON فقط:
+{"accounts":[{"handle":"@x","followers":"120K","engagement":4.8,"focus":"وصف","confidence":"known"}]}`);
+    setStep("s1","done");setStep("s2","active");
+    const disc=parseJSON(discRaw);
+    const accts=(disc.accounts||[]).sort((a,b)=>(b.engagement||0)-(a.engagement||0)).slice(0,count);
+    renderAccts(accts);$("secAcct").classList.add("on");setStep("s2","done");
+
+    setStep("s3","active");
+    const top=accts.slice(0,5).map(a=>`${a.handle} (${a.engagement}%, ${a.focus})`).join(" / ");
+    const insRaw=await groq(
+`أقوى صفحات "${niche}" في ${country} حسب التفاعل: ${top}.
+حدّد الزاوية الأعلى تفاعلاً في هذا النيتش، واقترح فكرة منشور إنفوجرافيك لصفحة Carlly (سوق قطع غيار وسيارات).
+JSON فقط:
+{"angle":"اسم الزاوية","idea":"الفكرة","why":"لماذا تنجح (جملة)","stat":"رقم/حقيقة لافتة للصورة","headline":"عنوان قصير قوي"}`);
+    const ins=parseJSON(insRaw);
+    $("insTag").textContent=ins.angle;$("insBig").textContent=ins.idea;$("insWhy").textContent=ins.why;
+    $("secInsight").classList.add("on");setStep("s3","done");
+
+    setStep("s4","active");
+    const capRaw=await groq(
+`اكتب كابشن إنستقرام عربي لمنشور Carlly (سوق قطع غيار وسيارات في ${country}) عن: "${ins.idea}".
+2-3 أسطر، نبرة احترافية ودودة، مع دعوة للتفاعل. ثم 8 هاشتاقات للنيتش والدولة.
+JSON فقط: {"caption":"النص","hashtags":"#x #y"}`);
+    const cap=parseJSON(capRaw);
+    postState.caption=cap.caption;postState.tags=cap.hashtags;
+    $("capText").textContent=cap.caption;$("capTags").textContent=cap.hashtags;
+    drawPost(ins.headline||ins.angle,ins.stat||"",niche);
+    $("secPost").classList.add("on");setStep("s4","done");
+  }catch(e){
+    showErr("خطأ: "+e.message);
+    ["s1","s2","s3","s4"].forEach(s=>{if($(s).className.includes("active"))setStep(s,"")});
+  }
+  $("run").disabled=false;
+}
+
+function renderAccts(list){
+  const cls=e=>e>=5?"hi":e>=2.5?"mid":"lo";
+  $("acctList").innerHTML=list.map((a,i)=>`
+    <div class="acct ${i===0?'top':''}">
+      <div class="rank">${i+1}</div>
+      <div class="body">
+        <div class="handle">${a.handle||'—'}
+          <span class="conf ${a.confidence==='known'?'known':'guess'}">${a.confidence==='known'?'معروف':'تقديري'}</span>
+        </div>
+        <div class="meta">${a.followers||'?'} متابع · ${a.focus||''}</div>
+      </div>
+      <div class="eng"><div class="pct ${cls(a.engagement||0)}">${a.engagement!=null?a.engagement+'%':'—'}</div><div class="lbl">تفاعل</div></div>
+    </div>`).join("");
+}
+
+function drawPost(headline,stat,niche){
+  const c=$("cv"),x=c.getContext("2d"),W=1080,H=1080;
+  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#0a0e1a");g.addColorStop(1,"#161e38");
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  const rg=x.createRadialGradient(W*0.8,120,40,W*0.8,120,520);
+  rg.addColorStop(0,"rgba(255,106,43,0.28)");rg.addColorStop(1,"rgba(255,106,43,0)");
+  x.fillStyle=rg;x.fillRect(0,0,W,H);
+  x.fillStyle="#ff6a2b";x.fillRect(80,170,90,10);
+  x.fillStyle="#ff8a52";x.font="bold 34px Tahoma";x.textAlign="right";
+  x.fillText("CARLLY MOTORS 🏁",W-80,130);
+  x.textAlign="right";x.fillStyle="#ffffff";
+  if(stat){x.font="bold 130px Tahoma";wrap(x,stat,W-80,360,W-160,130)}
+  x.fillStyle="#e8edf9";x.font="bold 56px Tahoma";
+  wrap(x,headline,W-80,stat?620:420,W-160,72);
+  x.fillStyle="rgba(79,140,255,0.18)";roundRect(x,W-80-360,H-180,360,64,16);x.fill();
+  x.fillStyle="#9ec0ff";x.font="bold 30px Tahoma";x.textAlign="center";
+  x.fillText(niche,W-80-180,H-138);
+  x.fillStyle="#7d8aac";x.font="26px Tahoma";x.textAlign="right";
+  x.fillText("carllymotors.com",W-80,H-70);
+}
+function roundRect(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+function wrap(x,t,rx,y,maxW,lh){const words=(t+"").split(" ");let line="",yy=y;for(const w of words){const test=line+w+" ";if(x.measureText(test).width>maxW&&line){x.fillText(line.trim(),rx,yy);line=w+" ";yy+=lh}else line=test}x.fillText(line.trim(),rx,yy)}
+function dl(){const a=document.createElement("a");a.download="carlly-post.png";a.href=$("cv").toDataURL("image/png");a.click()}
+function copyCap(e){navigator.clipboard.writeText(postState.caption+"\n\n"+postState.tags);const b=e.target;const o=b.textContent;b.textContent="✓ تم النسخ";setTimeout(()=>b.textContent=o,1500)}
+function togglePub(){$("pubBtn").disabled=!$("pubToggle").checked}
+</script>
+</body>
+</html>
